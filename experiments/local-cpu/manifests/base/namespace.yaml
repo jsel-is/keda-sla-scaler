@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ai-inference
+  labels:
+    app.kubernetes.io/part-of: keda-sla-inference-scaler
+    experiment.sla-scaler.io/environment: local-cpu

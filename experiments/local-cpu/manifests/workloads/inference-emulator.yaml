@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inference-emulator
+  namespace: ai-inference
+  labels:
+    app.kubernetes.io/name: inference-emulator
+    app.kubernetes.io/component: inference-emulator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: inference-emulator
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: inference-emulator
+        app.kubernetes.io/component: inference-emulator
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: /metrics
+    spec:
+      containers:
+        - name: emulator
+          image: python:3.12-slim
+          imagePullPolicy: IfNotPresent
+          command:
+            - python
+            - /app/app.py
+          env:
+            - name: PORT
+              value: "8000"
+            - name: SYNTHETIC_TOKENS
+              value: "96"
+          ports:
+            - name: http
+              containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          volumeMounts:
+            - name: emulator-code
+              mountPath: /app
+              readOnly: true
+      volumes:
+        - name: emulator-code
+          configMap:
+            name: inference-emulator-code
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: inference-emulator
+  namespace: ai-inference
+  labels:
+    app.kubernetes.io/name: inference-emulator
+spec:
+  selector:
+    app.kubernetes.io/name: inference-emulator
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
